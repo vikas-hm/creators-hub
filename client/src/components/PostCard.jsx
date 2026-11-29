@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
-import { downloadUrl } from '../utils';
+import { downloadUrl, formatCount } from '../utils';
+import useViewCount from '../useViewCount';
 import CommentSection from './CommentSection';
 import ShareSheet from './ShareSheet';
 import Avatar from './Avatar';
@@ -15,11 +16,18 @@ import {
 
 // openReel: in the feed, a video opens in the Reels page when you tap it
 export default function PostCard({ post, currentUserId, onDeleted, openReel = false }) {
+  const videoRef = useRef(null);
+  const isVideo = post.mediaType === 'video';
+
   const [liked, setLiked] = useState(post.likes.includes(currentUserId));
   const [count, setCount] = useState(post.likes.length);
+  const [views, setViews] = useState(post.views || 0);
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [notice, setNotice] = useState('');
+
+  // A video that plays inside this card counts as a view
+  useViewCount(videoRef, post._id, isVideo && !openReel, setViews);
 
   const name = post.user?.name || 'Unknown';
   const username = post.user?.username || 'unknown';
@@ -66,7 +74,7 @@ export default function PostCard({ post, currentUserId, onDeleted, openReel = fa
         </Link>
       </div>
 
-      {post.mediaType === 'video' ? (
+      {isVideo ? (
         openReel ? (
           <Link
             className="reel-open"
@@ -90,6 +98,7 @@ export default function PostCard({ post, currentUserId, onDeleted, openReel = fa
           </Link>
         ) : (
           <video
+            ref={videoRef}
             className="post-video"
             src={post.imageUrl}
             controls
@@ -148,6 +157,12 @@ export default function PostCard({ post, currentUserId, onDeleted, openReel = fa
           </button>
         )}
       </div>
+
+      {isVideo && (
+        <p className="views-line">
+          {formatCount(views)} {views === 1 ? 'view' : 'views'}
+        </p>
+      )}
 
       {notice && <p className="notice" role="status">{notice}</p>}
 

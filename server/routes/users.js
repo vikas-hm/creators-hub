@@ -5,6 +5,7 @@ const User = require('../models/User');
 const Post = require('../models/Post');
 const Comment = require('../models/Comment');
 const Notification = require('../models/Notification');
+const Message = require('../models/Message');
 const Challenge = require('../models/Challenge');
 const auth = require('../middleware/auth');
 const notify = require('../utils/notify');
@@ -286,6 +287,24 @@ router.delete('/me', auth, async (req, res) => {
     res.json({ message: 'Account deleted' });
   } catch (err) {
     console.log('Delete account error:', err.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// People who follow a user, or people a user follows (login needed)
+router.get('/:username/network', auth, async (req, res) => {
+  try {
+    const kind = req.query.type === 'following' ? 'following' : 'followers';
+
+    const user = await User.findOne({ username: req.params.username.toLowerCase() }).populate(
+      kind,
+      'name username avatar'
+    );
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    res.json(user[kind].filter(Boolean));
+  } catch (err) {
+    console.log('Network error:', err);
     res.status(500).json({ message: 'Server error' });
   }
 });

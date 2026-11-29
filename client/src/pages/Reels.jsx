@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import Topbar from '../components/Topbar';
 import ShareSheet from '../components/ShareSheet';
-import { downloadUrl } from '../utils';
+import useViewCount from '../useViewCount';
+import { downloadUrl, formatCount } from '../utils';
 import {
   HeartIcon,
   SendIcon,
   DownloadIcon,
   VolumeOnIcon,
   VolumeOffIcon,
+  ArrowLeftIcon,
 } from '../components/Icons';
 
 const HOLD_MS = 250; // hold this long to pause
@@ -33,8 +35,11 @@ function Reel({ post, currentUserId, muted, setMuted }) {
 
   const [liked, setLiked] = useState(post.likes.includes(currentUserId));
   const [count, setCount] = useState(post.likes.length);
+  const [views, setViews] = useState(post.views || 0);
   const [sheet, setSheet] = useState(false);
   const [flash, setFlash] = useState(null);
+
+  useViewCount(videoRef, post._id, true, setViews);
 
   // Keep the real video in step with the sound setting
   useEffect(() => {
@@ -170,6 +175,9 @@ function Reel({ post, currentUserId, muted, setMuted }) {
 
         <div className="reel-info">
           <Link to={'/u/' + username}>@{username}</Link>
+          <span className="reel-views">
+            {formatCount(views)} {views === 1 ? 'view' : 'views'}
+          </span>
           {post.caption && <p>{post.caption}</p>}
         </div>
 
@@ -222,10 +230,12 @@ function Reel({ post, currentUserId, muted, setMuted }) {
 }
 
 export default function Reels() {
+  const navigate = useNavigate();
   const token = localStorage.getItem('token');
   const user = JSON.parse(localStorage.getItem('user') || 'null');
   const [params] = useSearchParams();
   const start = params.get('start');
+  const owner = params.get('user');
 
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -238,16 +248,24 @@ export default function Reels() {
 
     async function load() {
       try {
-        const res = await api.get('/posts/reels');
-        let list = res.data;
+        let list;
 
-        // The reel that was tapped in the feed may be older than the latest 30
-        if (start && !list.some((p) => p._id === start)) {
-          try {
-            const one = await api.get('/posts/' + start);
-            if (one.data.mediaType === 'video') list = [one.data, ...list];
-          } catch {
-            // that reel was deleted, show the others
+        if (owner) {
+          // Opened from a profile: only that person's reels, newest first
+          const res = await api.get('/posts/user/' + owner);
+          list = res.data.filter((p) => p.mediaType === 'video');
+        } else {
+          const res = await api.get('/posts/reels');
+          list = res.data;
+
+          // The reel that was tapped in the feed may be older than the latest 30
+          if (start && !list.some((p) => p._id === start)) {
+            try {
+              const one = await api.get('/posts/' + start);
+              if (one.data.mediaType === 'video') list = [one.data, ...list];
+            } catch {
+              // that reel was deleted, show the others
+            }
           }
         }
 
@@ -264,9 +282,9 @@ export default function Reels() {
     return () => {
       ignore = true;
     };
-  }, [token, start]);
+  }, [token, start, owner]);
 
-  // Jump to the reel that was tapped in the feed
+  // Jump to the reel that was tapped
   useEffect(() => {
     if (loading || !start || scrolled.current) return;
     const el = document.getElementById('reel-' + start);
@@ -278,9 +296,27 @@ export default function Reels() {
 
   if (!token) return <Navigate to="/login" />;
 
+  const goBack = () => {
+    if (owner) navigate('/u/' + owner + '?tab=reels');
+    else navigate(-1);
+  };
+
   return (
     <div className="reels-page">
       <Topbar />
+
+      {start && (
+        <button
+          type="button"
+          className="reel-back"
+          onClick={goBack}
+          aria-label="Back"
+          title="Back"
+        >
+          <ArrowLeftIcon />
+        </button>
+      )}
+
       <div className="reels">
         {loading && <p className="reels-msg">Loading reels...</p>}
 

@@ -6,6 +6,7 @@ const auth = require('../middleware/auth');
 const cloudinary = require('../config/cloudinary');
 const Challenge = require('../models/Challenge');
 const notify = require('../utils/notify');
+const View = require('../models/View');
 const { handleUpload, saveMedia, uploadErrorMessage } = require('../utils/media');
 
 const router = express.Router();
@@ -227,6 +228,53 @@ router.post('/comments/:commentId/like', auth, async (req, res) => {
 
     res.json({ likes: comment.likes.length, liked: index === -1 });
   } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Count a view of a video (login needed). One view per person every 30 minutes.
+const VIEW_COOLDOWN = 30 * 60 * 1000;
+
+router.post('/:id/view', auth, async (req, res) => {
+  try {
+    const post = await Post.findById(req.params.id).select('mediaType views');
+    if (!post) return res.status(404).json({ message: 'Post not found' });
+    if (post.mediaType !== 'video') return res.json({ views: post.views || 0 });
+
+    const now = new Date();
+    const cutoff = new Date(now.getTime() - VIEW_COOLDOWN);
+    let counted = false;
+
+    const existing = await View.findOne({ post: post._id, user: req.userId });
+
+    if (!existing) {
+      try {
+        await View.create({ post: post._id, user: req.userId, lastAt: now });
+        counted = true;
+      } catch (err) {
+        // 11000 means another request counted it at the same moment
+        if (err.code !== 11000) throw err;
+      }
+    } else if (existing.lastAt < cutoff) {
+      const result = await View.updateOne(
+        { _id: existing._id, lastAt: { $lt: cutoff } },
+        { lastAt: now }
+      );
+      counted = result.modifiedCount > 0;
+    }
+
+    if (counted) {
+      const updated = await Post.findByIdAndUpdate(
+        post._id,
+        { $inc: { views: 1 } },
+        { new: true }
+      ).select('views');
+      return res.json({ views: updated.views });
+    }
+
+    res.json({ views: post.views || 0 });
+  } catch (err) {
+    console.log('View error:', err);
     res.status(500).json({ message: 'Server error' });
   }
 });

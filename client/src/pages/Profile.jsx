@@ -1,12 +1,65 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import Topbar from '../components/Topbar';
-import PostCard from '../components/PostCard';
 import Avatar from '../components/Avatar';
-import { MailIcon } from '../components/Icons';
+import FollowList from '../components/FollowList';
+import { GridIcon, ReelsIcon, HeartIcon, MailIcon, ShareIcon } from '../components/Icons';
+import { thumbUrl, formatCount } from '../utils';
 
-function ProfileView({ username }) {
+function GridItem({ post, to, tall = false }) {
+  const [broken, setBroken] = useState(false);
+  const video = post.mediaType === 'video';
+
+  return (
+    <Link
+      className={'grid-item' + (tall ? ' tall' : '')}
+      to={to}
+      aria-label={
+        (video ? 'Video' : 'Photo') +
+        (video ? ', ' + (post.views || 0) + ' views' : '') +
+        (post.caption ? ': ' + post.caption : '')
+      }
+    >
+      {broken ? (
+        <span className="tile-fallback" />
+      ) : (
+        <img
+          src={thumbUrl(post.imageUrl, post.mediaType, tall ? 'tall' : 'square')}
+          alt=""
+          loading="lazy"
+          onError={() => setBroken(true)}
+        />
+      )}
+
+      {video && !tall && (
+        <span className="tile-video" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </span>
+      )}
+
+      {tall && (
+        <span className="tile-views" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          {formatCount(post.views || 0)}
+        </span>
+      )}
+
+      {!tall && (
+        <span className="tile-hover" aria-hidden="true">
+          <HeartIcon filled />
+          {post.likes.length}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+function ProfileView({ username, initialTab }) {
   const token = localStorage.getItem('token');
   const myId = JSON.parse(localStorage.getItem('user') || 'null')?.id;
 
@@ -15,6 +68,9 @@ function ProfileView({ username }) {
   const [status, setStatus] = useState('loading');
   const [following, setFollowing] = useState(false);
   const [followers, setFollowers] = useState(0);
+  const [tab, setTab] = useState(initialTab);
+  const [list, setList] = useState(null);
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     if (!token) return;
@@ -43,6 +99,11 @@ function ProfileView({ username }) {
 
   if (!token) return <Navigate to="/login" />;
 
+  const flash = (message) => {
+    setNotice(message);
+    setTimeout(() => setNotice(''), 2500);
+  };
+
   const toggleFollow = async () => {
     try {
       const res = await api.post('/users/' + profile._id + '/follow');
@@ -53,9 +114,29 @@ function ProfileView({ username }) {
     }
   };
 
-  const removePost = (id) => setPosts((list) => list.filter((p) => p._id !== id));
+  const shareProfile = async () => {
+    const link = window.location.origin + '/u/' + profile.username;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: profile.name + ' on Creators Hub', url: link });
+      } catch {
+        // the share menu was closed
+      }
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(link);
+      flash('Profile link copied');
+    } catch {
+      flash('Could not copy the link');
+    }
+  };
 
   const isMe = profile?._id === myId;
+  const reels = posts.filter((p) => p.mediaType === 'video');
+  const shown = tab === 'reels' ? reels : posts;
 
   return (
     <div>
@@ -71,48 +152,144 @@ function ProfileView({ username }) {
 
         {status === 'ready' && (
           <>
-            <section className="profile-head">
-              <Avatar user={profile} size="big" />
-              <div className="profile-info">
-                <h2>{profile.name}</h2>
-                <p className="sub">@{profile.username}</p>
-                {profile.bio && <p>{profile.bio}</p>}
-                <p className="stats">
-                  <strong>{posts.length}</strong> posts
-                  <strong>{followers}</strong> followers
-                  <strong>{profile.following.length}</strong> following
-                </p>
+            <section className="ig-head">
+              <div className="ig-avatar">
+                <Avatar user={profile} size="big" />
+              </div>
 
-                {!isMe && (
-                  <div className="profile-buttons">
-                    <button className="btn follow" onClick={toggleFollow}>
-                      {following ? 'Unfollow' : 'Follow'}
+              <div className="ig-top">
+                <h2 className="ig-username">@{profile.username}</h2>
+                <ul className="ig-stats">
+                  <li>
+                    <strong>{posts.length}</strong>
+                    <span>posts</span>
+                  </li>
+                  <li>
+                    <button type="button" onClick={() => setList('followers')}>
+                      <strong>{followers}</strong>
+                      <span>followers</span>
                     </button>
-                    <Link className="btn message-btn" to={'/messages/' + profile.username}>
+                  </li>
+                  <li>
+                    <button type="button" onClick={() => setList('following')}>
+                      <strong>{profile.following.length}</strong>
+                      <span>following</span>
+                    </button>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="ig-bio">
+                <strong>{profile.name}</strong>
+                {profile.bio && <p>{profile.bio}</p>}
+              </div>
+
+              <div className="ig-actions">
+                {isMe ? (
+                  <>
+                    <Link className="ig-btn" to="/settings">Edit profile</Link>
+                    <button
+                      type="button"
+                      className="ig-btn square"
+                      onClick={shareProfile}
+                      aria-label="Share profile"
+                      title="Share profile"
+                    >
+                      <ShareIcon />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className={'ig-btn' + (following ? '' : ' primary')}
+                      onClick={toggleFollow}
+                      aria-pressed={following}
+                    >
+                      {following ? 'Following' : 'Follow'}
+                    </button>
+                    <Link className="ig-btn" to={'/messages/' + profile.username}>
                       <MailIcon />
                       Message
                     </Link>
-                  </div>
-                )}
-
-                {isMe && (
-                  <div className="profile-buttons">
-                    <Link className="btn message-btn" to="/settings">Edit profile</Link>
-                  </div>
+                    <button
+                      type="button"
+                      className="ig-btn square"
+                      onClick={shareProfile}
+                      aria-label="Share profile"
+                      title="Share profile"
+                    >
+                      <ShareIcon />
+                    </button>
+                  </>
                 )}
               </div>
             </section>
 
-            {posts.length === 0 && (
-              <div className="empty">
-                <p>{isMe ? 'You have not posted yet. Publish your first post from the feed.' : 'No posts yet.'}</p>
+            {notice && <p className="success" role="status">{notice}</p>}
+
+            <div className="ig-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'posts'}
+                aria-label="Posts"
+                title="Posts"
+                className={tab === 'posts' ? 'on' : ''}
+                onClick={() => setTab('posts')}
+              >
+                <GridIcon />
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'reels'}
+                aria-label="Reels"
+                title="Reels"
+                className={tab === 'reels' ? 'on' : ''}
+                onClick={() => setTab('reels')}
+              >
+                <ReelsIcon />
+              </button>
+            </div>
+
+            {shown.length === 0 ? (
+              <div className="empty" style={{ marginTop: 16 }}>
+                <p>
+                  {tab === 'reels'
+                    ? isMe
+                      ? 'Your videos show up here as reels.'
+                      : 'No reels yet.'
+                    : isMe
+                      ? 'Share your first photo or video from Home.'
+                      : 'No posts yet.'}
+                </p>
+              </div>
+            ) : (
+              <div className={'ig-grid' + (tab === 'reels' ? ' tall-grid' : '')}>
+                {shown.map((post) => (
+                  <GridItem
+                    key={post._id}
+                    post={post}
+                    tall={tab === 'reels'}
+                    to={
+                      tab === 'reels'
+                        ? '/reels?start=' + post._id + '&user=' + profile.username
+                        : '/p/' + post._id
+                    }
+                  />
+                ))}
               </div>
             )}
-
-            {posts.map((post) => (
-              <PostCard key={post._id} post={post} currentUserId={myId} onDeleted={removePost} />
-            ))}
           </>
+        )}
+
+        {list && profile && (
+          <FollowList
+            username={profile.username}
+            kind={list}
+            onClose={() => setList(null)}
+          />
         )}
       </main>
     </div>
@@ -121,5 +298,13 @@ function ProfileView({ username }) {
 
 export default function Profile() {
   const { username } = useParams();
-  return <ProfileView key={username} username={username} />;
+  const [params] = useSearchParams();
+
+  return (
+    <ProfileView
+      key={username}
+      username={username}
+      initialTab={params.get('tab') === 'reels' ? 'reels' : 'posts'}
+    />
+  );
 }

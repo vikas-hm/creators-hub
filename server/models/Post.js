@@ -9,6 +9,7 @@ const postSchema = new mongoose.Schema(
     challenge: { type: mongoose.Schema.Types.ObjectId, ref: 'Challenge', default: null },
     caption: { type: String, default: '', maxlength: 500 },
     likes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    views: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

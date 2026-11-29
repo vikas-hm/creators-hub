@@ -45,3 +45,28 @@ export function timeLeft(endsAt) {
 
   return Math.max(mins, 1) + ' min left';
 }
+
+// 950 -> "950", 1234 -> "1.2K", 2500000 -> "2.5M"
+export function formatCount(n) {
+  const value = Number(n) || 0;
+  if (value < 1000) return String(value);
+  if (value < 1000000) return (value / 1000).toFixed(value < 10000 ? 1 : 0).replace(/\.0$/, '') + 'K';
+  return (value / 1000000).toFixed(value < 10000000 ? 1 : 0).replace(/\.0$/, '') + 'M';
+}
+
+// A small picture for grids. Saves bandwidth on the free Cloudinary plan.
+// shape: 'square' for the posts grid, 'tall' for the reels grid
+export function thumbUrl(url, mediaType, shape = 'square') {
+  if (!url || !url.includes('/upload/')) return url;
+
+  const size = shape === 'tall' ? 'w_360,h_640' : 'w_400,h_400';
+
+  if (mediaType === 'video') {
+    // A picture taken from the first moment of the video
+    return url
+      .replace('/upload/', '/upload/so_0,c_fill,' + size + ',q_auto/')
+      .replace(/\.[a-z0-9]+(\?.*)?$/i, '.jpg');
+  }
+
+  return url.replace('/upload/', '/upload/c_fill,' + size + ',q_auto,f_auto/');
+}

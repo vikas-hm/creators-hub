@@ -2867,3 +2867,408 @@ html[data-slide='left'] .reels {
     animation: none;
   }
 }
+
+/* ---------- Instagram-style profile ---------- */
+.home-main:has(.ig-head) {
+  max-width: 935px;
+}
+
+.ig-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'avatar top'
+    'bio bio'
+    'actions actions';
+  gap: 14px 20px;
+  align-items: center;
+  padding-top: 8px;
+}
+
+.ig-avatar {
+  grid-area: avatar;
+}
+
+.ig-top {
+  grid-area: top;
+  min-width: 0;
+}
+
+.ig-bio {
+  grid-area: bio;
+}
+
+.ig-actions {
+  grid-area: actions;
+  display: flex;
+  gap: 8px;
+}
+
+.ig-username {
+  margin: 0 0 10px;
+  font-size: 20px;
+  word-break: break-all;
+}
+
+.ig-stats {
+  display: flex;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ig-stats li,
+.ig-stats button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.25;
+}
+
+.ig-stats button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.ig-stats strong {
+  font-size: 18px;
+}
+
+.ig-stats span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.ig-bio strong {
+  display: block;
+}
+
+.ig-bio p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+
+.ig-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 10px;
+  background: #e3f0ee;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ig-btn:hover {
+  background: #d5e8e5;
+  text-decoration: none;
+}
+
+.ig-btn.primary {
+  background: var(--pink-deep);
+  color: #fff;
+}
+
+.ig-btn.primary:hover {
+  background: #086059;
+}
+
+.ig-btn.square {
+  flex: none;
+  width: 42px;
+  padding: 0;
+}
+
+.ig-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ig-tabs {
+  display: flex;
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.ig-tabs button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  height: 48px;
+  margin-top: -1px;
+  padding: 0;
+  border: none;
+  border-top: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.ig-tabs button.on {
+  border-top-color: var(--text);
+  color: var(--text);
+}
+
+.ig-tabs svg {
+  width: 24px;
+  height: 24px;
+}
+
+.ig-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+}
+
+.grid-item {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--ink-2);
+}
+
+.grid-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tile-fallback {
+  position: absolute;
+  inset: 0;
+  background: var(--ink-2);
+}
+
+.tile-video {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  color: #fff;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+
+.tile-video svg {
+  width: 100%;
+  height: 100%;
+}
+
+.tile-hover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(12, 31, 37, 0.5);
+  color: #fff;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.tile-hover svg {
+  width: 20px;
+  height: 20px;
+}
+
+.grid-item:hover .tile-hover,
+.grid-item:focus-visible .tile-hover {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tile-hover {
+    display: none;
+  }
+}
+
+.people-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.person-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px;
+  border-radius: 10px;
+  color: var(--text);
+}
+
+.person-row:hover {
+  background: var(--paper);
+  text-decoration: none;
+}
+
+.person-row .meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.person-row .meta .muted {
+  margin-left: 0;
+}
+
+/* Phone: the grid and tabs reach the edges of the screen */
+@media (max-width: 640px) {
+  .ig-grid,
+  .ig-tabs {
+    margin-left: -20px;
+    margin-right: -20px;
+  }
+}
+
+/* Tablet and laptop: big photo on the left */
+@media (min-width: 700px) {
+  .ig-head {
+    grid-template-columns: 220px 1fr;
+    grid-template-areas:
+      'avatar top'
+      'avatar bio'
+      'avatar actions';
+    align-items: start;
+    gap: 14px 40px;
+    padding-top: 20px;
+  }
+
+  .ig-avatar {
+    align-self: center;
+    justify-self: center;
+  }
+
+  .ig-avatar .avatar {
+    width: 150px;
+    height: 150px;
+    font-size: 56px;
+  }
+
+  .ig-username {
+    font-size: 24px;
+  }
+
+  .ig-stats {
+    gap: 36px;
+  }
+
+  .ig-stats li,
+  .ig-stats button {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .ig-stats strong {
+    font-size: 17px;
+  }
+
+  .ig-actions .ig-btn {
+    flex: none;
+    min-width: 120px;
+  }
+
+  .ig-actions .ig-btn.square {
+    min-width: 0;
+  }
+
+  .ig-grid {
+    gap: 6px;
+  }
+}
+
+/* ---------- Reels grid with views, back arrow, views text ---------- */
+.ig-grid.tall-grid {
+  gap: 2px;
+}
+
+.grid-item.tall {
+  aspect-ratio: 9 / 16;
+}
+
+.tile-views {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+.tile-views svg {
+  width: 18px;
+  height: 18px;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+
+.views-line {
+  margin: 0;
+  padding: 2px 16px 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.reel-views {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.reel-back {
+  position: fixed;
+  top: 66px;
+  left: 14px;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(12, 31, 37, 0.62);
+  color: #fff;
+  cursor: pointer;
+}
+
+.reel-back:hover {
+  background: rgba(12, 31, 37, 0.85);
+}
+
+.reel-back svg {
+  width: 22px;
+  height: 22px;
+}
+
+@media (min-width: 900px) {
+  .reel-back {
+    top: 16px;
+    left: 104px;
+  }
+}
