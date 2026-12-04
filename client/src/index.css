@@ -3272,3 +3272,297 @@ html[data-slide='left'] .reels {
     left: 104px;
   }
 }
+
+/* ---------- Videos that play by themselves ---------- */
+.video-wrap {
+  position: relative;
+}
+
+.auto-video {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  line-height: 0;
+}
+
+.auto-video video {
+  display: block;
+  width: 100%;
+  max-height: 640px;
+  object-fit: contain;
+  background: #000;
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.auto-video.fill {
+  height: 100%;
+}
+
+.auto-video.fill video {
+  height: 100%;
+  max-height: none;
+}
+
+.video-mute {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(12, 31, 37, 0.65);
+  color: #fff;
+  cursor: pointer;
+}
+
+.video-mute:hover {
+  background: rgba(12, 31, 37, 0.85);
+}
+
+.video-mute svg {
+  width: 18px;
+  height: 18px;
+}
+
+.auto-video.broken {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  padding: 24px;
+  text-align: center;
+  color: #cfe3e6;
+  line-height: 1.4;
+}
+
+.auto-video.broken img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.3;
+}
+
+.auto-video.broken p {
+  position: relative;
+  max-width: 300px;
+  margin: 0;
+}
+
+.reel-badge {
+  text-decoration: none;
+}
+
+.reel-badge:hover {
+  text-decoration: none;
+  background: rgba(12, 31, 37, 0.9);
+}
+
+/* ---------- Double-tap like: the Orbit burst ---------- */
+.double-tap {
+  position: relative;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.double-tap.tap-fill {
+  height: 100%;
+}
+
+.double-tap img {
+  -webkit-user-drag: none;
+}
+
+.like-burst {
+  position: absolute;
+  z-index: 6;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.burst-heart {
+  position: absolute;
+  left: -46px;
+  top: -46px;
+  width: 92px;
+  height: 92px;
+  fill: #ff708e;
+  stroke: #fff;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 6px 16px rgba(12, 31, 37, 0.5));
+  transform-origin: center;
+  animation: burst-heart 0.95s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
+}
+
+.burst-ring {
+  position: absolute;
+  left: -32px;
+  top: -32px;
+  width: 64px;
+  height: 64px;
+  border: 3px solid #2dd4c0;
+  border-radius: 50%;
+  opacity: 0;
+  animation: burst-ring 0.75s ease-out forwards;
+}
+
+.burst-orbit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  animation: burst-swirl 0.85s ease-out forwards;
+}
+
+.burst-dot {
+  position: absolute;
+  left: calc(var(--s, 10px) / -2);
+  top: calc(var(--s, 10px) / -2);
+  width: var(--s, 10px);
+  height: var(--s, 10px);
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+  opacity: 0;
+  animation: burst-dot 0.85s cubic-bezier(0.15, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes burst-heart {
+  0% {
+    transform: scale(0.2) rotate(-14deg);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1.18) rotate(5deg);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(0.96) rotate(0deg);
+  }
+  70% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.06) translateY(-28px);
+    opacity: 0;
+  }
+}
+
+@keyframes burst-ring {
+  0% {
+    transform: scale(0.3);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.7);
+    opacity: 0;
+    border-width: 1px;
+  }
+}
+
+@keyframes burst-swirl {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(40deg);
+  }
+}
+
+@keyframes burst-dot {
+  0% {
+    transform: rotate(var(--a)) translateX(8px) scale(0.4);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--a)) translateX(var(--d)) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes burst-fade {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst-ring,
+  .burst-orbit {
+    display: none;
+  }
+
+  .burst-heart {
+    animation: burst-fade 0.8s ease forwards;
+  }
+}
+
+/* ---------- A person's posts as a scrolling list ---------- */
+.sub-head {
+  position: sticky;
+  top: 56px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  background: var(--paper);
+}
+
+.sub-head-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.sub-head-text .muted {
+  margin-left: 0;
+}
+
+.feed-item {
+  scroll-margin-top: 124px;
+}
+
+.feed-more {
+  padding: 24px 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.feed-end {
+  margin: 24px 0 8px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (min-width: 900px) {
+  .sub-head {
+    top: 0;
+  }
+
+  .feed-item {
+    scroll-margin-top: 72px;
+  }
+}

@@ -5,6 +5,7 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 import ForgotPassword from './pages/ForgotPassword';
 import Profile from './pages/Profile';
+import ProfilePosts from './pages/ProfilePosts';
 import Reels from './pages/Reels';
 import PostPage from './pages/Post';
 import Challenge from './pages/Challenge';
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/u/:username" element={<Profile />} />
+        <Route path="/u/:username/posts" element={<ProfilePosts />} />
         <Route path="/reels" element={<Reels />} />
         <Route path="/p/:id" element={<PostPage />} />
         <Route path="/challenge" element={<Challenge />} />

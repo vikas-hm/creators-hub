@@ -275,7 +275,7 @@ function ProfileView({ username, initialTab }) {
                     to={
                       tab === 'reels'
                         ? '/reels?start=' + post._id + '&user=' + profile.username
-                        : '/p/' + post._id
+                        : '/u/' + profile.username + '/posts?start=' + post._id
                     }
                   />
                 ))}

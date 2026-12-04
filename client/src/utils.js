@@ -70,3 +70,19 @@ export function thumbUrl(url, mediaType, shape = 'square') {
 
   return url.replace('/upload/', '/upload/c_fill,' + size + ',q_auto,f_auto/');
 }
+
+// A picture from the first moment of a video, in its own shape
+export function posterUrl(url) {
+  if (!url || !url.includes('/upload/')) return '';
+  return url
+    .replace('/upload/', '/upload/so_0,q_auto/')
+    .replace(/\.[a-z0-9]+(\?.*)?$/i, '.jpg');
+}
+
+// A version of a video that every browser can play (H.264)
+export function h264Url(url) {
+  if (!url || !url.includes('/upload/')) return url;
+  return url
+    .replace('/upload/', '/upload/f_mp4,vc_h264,q_auto/')
+    .replace(/\.[a-z0-9]+(\?.*)?$/i, '.mp4');
+}

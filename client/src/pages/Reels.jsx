@@ -3,7 +3,9 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import Topbar from '../components/Topbar';
 import ShareSheet from '../components/ShareSheet';
-import useViewCount from '../useViewCount';
+import AutoVideo from '../components/AutoVideo';
+import DoubleTapLike from '../components/DoubleTapLike';
+import { useSoundOn, setSoundOn } from '../sound';
 import { downloadUrl, formatCount } from '../utils';
 import {
   HeartIcon,
@@ -14,115 +16,14 @@ import {
   ArrowLeftIcon,
 } from '../components/Icons';
 
-const HOLD_MS = 250; // hold this long to pause
-
-function PauseGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <rect x="6" y="5" width="4" height="14" rx="1.2" />
-      <rect x="14" y="5" width="4" height="14" rx="1.2" />
-    </svg>
-  );
-}
-
-function Reel({ post, currentUserId, muted, setMuted }) {
-  const videoRef = useRef(null);
-  const holdTimer = useRef(null);
-  const flashTimer = useRef(null);
-  const held = useRef(false);
-  const holdEndedAt = useRef(0);
-  const startPoint = useRef({ x: 0, y: 0 });
+function Reel({ post, currentUserId }) {
+  const soundOn = useSoundOn();
+  const busy = useRef(false);
 
   const [liked, setLiked] = useState(post.likes.includes(currentUserId));
   const [count, setCount] = useState(post.likes.length);
   const [views, setViews] = useState(post.views || 0);
   const [sheet, setSheet] = useState(false);
-  const [flash, setFlash] = useState(null);
-
-  useViewCount(videoRef, post._id, true, setViews);
-
-  // Keep the real video in step with the sound setting
-  useEffect(() => {
-    if (videoRef.current) videoRef.current.muted = muted;
-  }, [muted]);
-
-  // Play when this reel is on screen, pause when it is not
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) video.play().catch(() => {});
-        else video.pause();
-      },
-      { threshold: 0.7 }
-    );
-    observer.observe(video);
-
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(
-    () => () => {
-      clearTimeout(holdTimer.current);
-      clearTimeout(flashTimer.current);
-    },
-    []
-  );
-
-  const showFlash = (kind) => {
-    setFlash({ kind, id: Date.now() });
-    clearTimeout(flashTimer.current);
-    flashTimer.current = setTimeout(() => setFlash(null), 700);
-  };
-
-  // ---- Hold to pause, tap for sound ----
-  const onDown = (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    held.current = false;
-    startPoint.current = { x: e.clientX, y: e.clientY };
-
-    clearTimeout(holdTimer.current);
-    holdTimer.current = setTimeout(() => {
-      holdTimer.current = null;
-      held.current = true;
-      clearTimeout(flashTimer.current);
-      videoRef.current?.pause();
-      setFlash({ kind: 'paused', id: Date.now() });
-    }, HOLD_MS);
-  };
-
-  const onMove = (e) => {
-    if (!holdTimer.current) return;
-    const moved = Math.hypot(e.clientX - startPoint.current.x, e.clientY - startPoint.current.y);
-    // The finger is scrolling, so this is not a hold
-    if (moved > 10) {
-      clearTimeout(holdTimer.current);
-      holdTimer.current = null;
-    }
-  };
-
-  const release = () => {
-    clearTimeout(holdTimer.current);
-    holdTimer.current = null;
-
-    if (held.current) {
-      held.current = false;
-      holdEndedAt.current = Date.now();
-      videoRef.current?.play().catch(() => {});
-      setFlash(null);
-    }
-  };
-
-  const onTap = () => {
-    // The click that comes right after a hold must not change the sound
-    if (Date.now() - holdEndedAt.current < 500) return;
-
-    const next = !muted;
-    setMuted(next);
-    showFlash(next ? 'sound-off' : 'sound-on');
-  };
 
   const toggleLike = async () => {
     try {
@@ -134,44 +35,41 @@ function Reel({ post, currentUserId, muted, setMuted }) {
     }
   };
 
+  // Double tap only likes. It never takes a like back.
+  const likeFromDoubleTap = async () => {
+    if (liked || busy.current) return;
+    busy.current = true;
+
+    setLiked(true);
+    setCount((c) => c + 1);
+
+    try {
+      const res = await api.post('/posts/' + post._id + '/like');
+      setLiked(res.data.liked);
+      setCount(res.data.likes);
+    } catch (err) {
+      console.log(err);
+      setLiked(false);
+      setCount((c) => c - 1);
+    } finally {
+      busy.current = false;
+    }
+  };
+
   const username = post.user?.username || 'unknown';
 
   return (
     <section className="reel" id={'reel-' + post._id}>
       <div className="reel-frame">
-        <video
-          ref={videoRef}
-          className="reel-video"
-          src={post.imageUrl}
-          loop
-          playsInline
-          muted={muted}
-          preload="metadata"
-          title="Tap for sound. Hold to pause."
-          onPointerDown={onDown}
-          onPointerMove={onMove}
-          onPointerUp={release}
-          onPointerCancel={release}
-          onPointerLeave={release}
-          onContextMenu={(e) => e.preventDefault()}
-          onClick={onTap}
-        />
-
-        {flash && (
-          <div
-            key={flash.id}
-            className={'reel-flash ' + (flash.kind === 'paused' ? 'hold' : 'pop')}
-            aria-hidden="true"
-          >
-            {flash.kind === 'paused' ? (
-              <PauseGlyph />
-            ) : flash.kind === 'sound-on' ? (
-              <VolumeOnIcon />
-            ) : (
-              <VolumeOffIcon />
-            )}
-          </div>
-        )}
+        <DoubleTapLike onLike={likeFromDoubleTap} className="tap-fill">
+          <AutoVideo
+            src={post.imageUrl}
+            postId={post._id}
+            onViews={setViews}
+            fill
+            showMute={false}
+          />
+        </DoubleTapLike>
 
         <div className="reel-info">
           <Link to={'/u/' + username}>@{username}</Link>
@@ -215,11 +113,11 @@ function Reel({ post, currentUserId, muted, setMuted }) {
 
           <button
             className="reel-btn"
-            onClick={() => setMuted((m) => !m)}
-            aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
-            title={muted ? 'Turn sound on' : 'Turn sound off'}
+            onClick={() => setSoundOn(!soundOn)}
+            aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'}
+            title={soundOn ? 'Turn sound off' : 'Turn sound on'}
           >
-            {muted ? <VolumeOffIcon /> : <VolumeOnIcon />}
+            {soundOn ? <VolumeOnIcon /> : <VolumeOffIcon />}
           </button>
         </div>
 
@@ -239,7 +137,6 @@ export default function Reels() {
 
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [muted, setMuted] = useState(true);
   const scrolled = useRef(false);
 
   useEffect(() => {
@@ -327,13 +224,7 @@ export default function Reels() {
         )}
 
         {posts.map((post) => (
-          <Reel
-            key={post._id}
-            post={post}
-            currentUserId={user?.id}
-            muted={muted}
-            setMuted={setMuted}
-          />
+          <Reel key={post._id} post={post} currentUserId={user?.id} />
         ))}
       </div>
     </div>

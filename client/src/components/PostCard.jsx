@@ -2,10 +2,11 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
 import { downloadUrl, formatCount } from '../utils';
-import useViewCount from '../useViewCount';
 import CommentSection from './CommentSection';
 import ShareSheet from './ShareSheet';
 import Avatar from './Avatar';
+import AutoVideo from './AutoVideo';
+import DoubleTapLike from './DoubleTapLike';
 import {
   HeartIcon,
   CommentIcon,
@@ -14,10 +15,10 @@ import {
   TrashIcon,
 } from './Icons';
 
-// openReel: in the feed, a video opens in the Reels page when you tap it
+// openReel: in the feed, a "Reel" badge opens the video in the Reels page
 export default function PostCard({ post, currentUserId, onDeleted, openReel = false }) {
-  const videoRef = useRef(null);
   const isVideo = post.mediaType === 'video';
+  const busy = useRef(false);
 
   const [liked, setLiked] = useState(post.likes.includes(currentUserId));
   const [count, setCount] = useState(post.likes.length);
@@ -25,9 +26,6 @@ export default function PostCard({ post, currentUserId, onDeleted, openReel = fa
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [notice, setNotice] = useState('');
-
-  // A video that plays inside this card counts as a view
-  useViewCount(videoRef, post._id, isVideo && !openReel, setViews);
 
   const name = post.user?.name || 'Unknown';
   const username = post.user?.username || 'unknown';
@@ -45,6 +43,27 @@ export default function PostCard({ post, currentUserId, onDeleted, openReel = fa
       setCount(res.data.likes);
     } catch (err) {
       console.log(err);
+    }
+  };
+
+  // Double tap only likes. It never takes a like back.
+  const likeFromDoubleTap = async () => {
+    if (liked || busy.current) return;
+    busy.current = true;
+
+    setLiked(true);
+    setCount((c) => c + 1);
+
+    try {
+      const res = await api.post('/posts/' + post._id + '/like');
+      setLiked(res.data.liked);
+      setCount(res.data.likes);
+    } catch (err) {
+      console.log(err);
+      setLiked(false);
+      setCount((c) => c - 1);
+    } finally {
+      busy.current = false;
     }
   };
 
@@ -75,40 +94,37 @@ export default function PostCard({ post, currentUserId, onDeleted, openReel = fa
       </div>
 
       {isVideo ? (
-        openReel ? (
-          <Link
-            className="reel-open"
-            to={'/reels?start=' + post._id}
-            aria-label={'Open this reel by ' + name}
-          >
-            <video
-              className="post-video"
-              src={post.imageUrl + '#t=0.1'}
-              muted
-              loop
-              playsInline
-              preload="metadata"
-            />
-            <span className="reel-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
+        <DoubleTapLike onLike={likeFromDoubleTap} className="video-wrap">
+          <AutoVideo
+            key={post._id}
+            src={post.imageUrl}
+            postId={post._id}
+            onViews={setViews}
+          />
+
+          {openReel && (
+            <Link
+              className="reel-badge"
+              to={'/reels?start=' + post._id}
+              aria-label="Open this reel in Reels"
+              title="Open in Reels"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M8 5v14l11-7z" fill="currentColor" />
               </svg>
               Reel
-            </span>
-          </Link>
-        ) : (
-          <video
-            ref={videoRef}
-            className="post-video"
-            src={post.imageUrl}
-            controls
-            playsInline
-            loop
-            preload="metadata"
-          />
-        )
+            </Link>
+          )}
+        </DoubleTapLike>
       ) : (
-        <img className="post-img" src={post.imageUrl} alt={post.caption || 'Post by ' + name} />
+        <DoubleTapLike onLike={likeFromDoubleTap} className="photo-wrap">
+          <img
+            className="post-img"
+            src={post.imageUrl}
+            alt={post.caption || 'Post by ' + name}
+            draggable={false}
+          />
+        </DoubleTapLike>
       )}
 
       <div className="post-actions">
