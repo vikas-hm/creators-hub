@@ -30,6 +30,7 @@ export default function AutoVideo({ src, postId, onViews, fill = false, showMute
   const [source, setSource] = useState(src);
   const [failed, setFailed] = useState(false);
   const [holding, setHolding] = useState(false);
+  const [portrait, setPortrait] = useState(null);
 
   useViewCount(videoRef, postId, !!postId && !failed, onViews);
 
@@ -107,6 +108,10 @@ export default function AutoVideo({ src, postId, onViews, fill = false, showMute
       tryFallback();
       return;
     }
+
+    // Tall videos fill the screen. Wide videos sit in the middle on a blurred copy of themselves.
+    setPortrait(video.videoWidth / video.videoHeight <= 0.8);
+
     if (inView.current && video.paused) play();
   };
 
@@ -154,12 +159,17 @@ export default function AutoVideo({ src, postId, onViews, fill = false, showMute
     if (video && video.paused) play();
   };
 
+  const poster = posterUrl(src);
+  const boxStyle = poster ? { '--poster': 'url("' + poster + '")' } : undefined;
+  const boxClass =
+    'auto-video' + (fill ? ' fill' : '') + (fill && portrait === false ? ' letterbox' : '');
+
   if (failed) {
     return (
-      <div className={'auto-video broken' + (fill ? ' fill' : '')}>
-        {posterUrl(src) && (
+      <div className={boxClass + ' broken'}>
+        {poster && (
           <img
-            src={posterUrl(src)}
+            src={poster}
             alt=""
             onError={(e) => {
               e.currentTarget.style.display = 'none';
@@ -175,11 +185,11 @@ export default function AutoVideo({ src, postId, onViews, fill = false, showMute
   }
 
   return (
-    <div className={'auto-video' + (fill ? ' fill' : '')}>
+    <div className={boxClass} style={boxStyle}>
       <video
         ref={videoRef}
         src={source}
-        poster={posterUrl(src) || undefined}
+        poster={poster || undefined}
         loop
         playsInline
         muted={!soundOn}

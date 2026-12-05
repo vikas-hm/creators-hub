@@ -21,39 +21,38 @@ function Reel({ post, currentUserId }) {
   const busy = useRef(false);
 
   const [liked, setLiked] = useState(post.likes.includes(currentUserId));
+  const [popped, setPopped] = useState(false);
   const [count, setCount] = useState(post.likes.length);
   const [views, setViews] = useState(post.views || 0);
   const [sheet, setSheet] = useState(false);
 
+  // The heart changes at once. If the server says no, it goes back.
   const toggleLike = async () => {
+    if (busy.current) return;
+    busy.current = true;
+
+    const was = liked;
+    setLiked(!was);
+    setPopped(!was);
+    setCount((c) => c + (was ? -1 : 1));
+
     try {
       const res = await api.post('/posts/' + post._id + '/like');
       setLiked(res.data.liked);
       setCount(res.data.likes);
     } catch (err) {
       console.log(err);
+      setLiked(was);
+      setPopped(false);
+      setCount((c) => c + (was ? 1 : -1));
+    } finally {
+      busy.current = false;
     }
   };
 
   // Double tap only likes. It never takes a like back.
-  const likeFromDoubleTap = async () => {
-    if (liked || busy.current) return;
-    busy.current = true;
-
-    setLiked(true);
-    setCount((c) => c + 1);
-
-    try {
-      const res = await api.post('/posts/' + post._id + '/like');
-      setLiked(res.data.liked);
-      setCount(res.data.likes);
-    } catch (err) {
-      console.log(err);
-      setLiked(false);
-      setCount((c) => c - 1);
-    } finally {
-      busy.current = false;
-    }
+  const likeFromDoubleTap = () => {
+    if (!liked) toggleLike();
   };
 
   const username = post.user?.username || 'unknown';
@@ -81,7 +80,7 @@ function Reel({ post, currentUserId }) {
 
         <div className="reel-side">
           <button
-            className={'reel-btn' + (liked ? ' on' : '')}
+            className={'reel-btn' + (liked ? ' on' : '') + (popped ? ' pop' : '')}
             onClick={toggleLike}
             aria-pressed={liked}
             aria-label={liked ? 'Unlike' : 'Like'}
@@ -186,7 +185,7 @@ export default function Reels() {
     if (loading || !start || scrolled.current) return;
     const el = document.getElementById('reel-' + start);
     if (el) {
-      el.scrollIntoView({ block: 'start' });
+      el.scrollIntoView({ block: 'start', behavior: 'instant' });
       scrolled.current = true;
     }
   }, [loading, posts, start]);

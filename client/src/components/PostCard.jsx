@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../api';
 import { downloadUrl, formatCount } from '../utils';
 import CommentSection from './CommentSection';
@@ -15,12 +15,14 @@ import {
   TrashIcon,
 } from './Icons';
 
-// openReel: in the feed, a "Reel" badge opens the video in the Reels page
+// openReel: in the feed, tapping a video opens it in the Reels page
 export default function PostCard({ post, currentUserId, onDeleted, openReel = false }) {
+  const navigate = useNavigate();
   const isVideo = post.mediaType === 'video';
   const busy = useRef(false);
 
   const [liked, setLiked] = useState(post.likes.includes(currentUserId));
+  const [popped, setPopped] = useState(false);
   const [count, setCount] = useState(post.likes.length);
   const [views, setViews] = useState(post.views || 0);
   const [open, setOpen] = useState(false);
@@ -36,35 +38,33 @@ export default function PostCard({ post, currentUserId, onDeleted, openReel = fa
     setTimeout(() => setNotice(''), 2500);
   };
 
+  // The heart changes at once. If the server says no, it goes back.
   const toggleLike = async () => {
+    if (busy.current) return;
+    busy.current = true;
+
+    const was = liked;
+    setLiked(!was);
+    setPopped(!was);
+    setCount((c) => c + (was ? -1 : 1));
+
     try {
       const res = await api.post('/posts/' + post._id + '/like');
       setLiked(res.data.liked);
       setCount(res.data.likes);
     } catch (err) {
       console.log(err);
+      setLiked(was);
+      setPopped(false);
+      setCount((c) => c + (was ? 1 : -1));
+    } finally {
+      busy.current = false;
     }
   };
 
   // Double tap only likes. It never takes a like back.
-  const likeFromDoubleTap = async () => {
-    if (liked || busy.current) return;
-    busy.current = true;
-
-    setLiked(true);
-    setCount((c) => c + 1);
-
-    try {
-      const res = await api.post('/posts/' + post._id + '/like');
-      setLiked(res.data.liked);
-      setCount(res.data.likes);
-    } catch (err) {
-      console.log(err);
-      setLiked(false);
-      setCount((c) => c - 1);
-    } finally {
-      busy.current = false;
-    }
+  const likeFromDoubleTap = () => {
+    if (!liked) toggleLike();
   };
 
   const download = () => {
@@ -94,7 +94,11 @@ export default function PostCard({ post, currentUserId, onDeleted, openReel = fa
       </div>
 
       {isVideo ? (
-        <DoubleTapLike onLike={likeFromDoubleTap} className="video-wrap">
+        <DoubleTapLike
+          onLike={likeFromDoubleTap}
+          onTap={openReel ? () => navigate('/reels?start=' + post._id) : undefined}
+          className="video-wrap"
+        >
           <AutoVideo
             key={post._id}
             src={post.imageUrl}
@@ -129,7 +133,7 @@ export default function PostCard({ post, currentUserId, onDeleted, openReel = fa
 
       <div className="post-actions">
         <button
-          className={'like' + (liked ? ' on' : '')}
+          className={'like' + (liked ? ' on' : '') + (popped ? ' pop' : '')}
           onClick={toggleLike}
           aria-pressed={liked}
           aria-label={liked ? 'Unlike' : 'Like'}
